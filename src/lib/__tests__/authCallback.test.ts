@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { authErrorMessage, parseAuthCallbackError } from "@/lib/authCallback";
+import {
+  authErrorMessage,
+  captureAuthCallbackError,
+  parseAuthCallbackError,
+  takeAuthCallbackError,
+} from "@/lib/authCallback";
 
 describe("erro no retorno do login", () => {
   it("1. lê o error_description do hash e da query", () => {
@@ -15,6 +20,11 @@ describe("erro no retorno do login", () => {
     expect(parseAuthCallbackError("https://app.test/?mes=2026-06")).toBeNull();
     expect(parseAuthCallbackError("https://app.test/#access_token=abc")).toBeNull();
     expect(parseAuthCallbackError("não é url")).toBeNull();
+  });
+
+  it("4. sem window (SSR), capturar não quebra e não deixa erro pendente", () => {
+    captureAuthCallbackError();
+    expect(takeAuthCallbackError()).toBeNull();
   });
 
   it("3. senha errada explica que a conta pode ser do Google", () => {
