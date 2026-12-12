@@ -22,8 +22,17 @@ export function parseAuthCallbackError(href: string): string | null {
   return null;
 }
 
-let pending: string | null =
-  typeof window !== "undefined" ? parseAuthCallbackError(window.location.href) : null;
+let pending: string | null = null;
+
+/**
+ * Chamado no carregamento do __root, antes de qualquer navegação. Precisa ser uma chamada, não
+ * um import só por efeito: o package.json tem `"sideEffects": false` e o bundler descarta
+ * imports sem uso.
+ */
+export function captureAuthCallbackError(): void {
+  if (typeof window === "undefined") return;
+  pending = parseAuthCallbackError(window.location.href) ?? pending;
+}
 
 /** Devolve o erro do retorno do login (se houver) e o esquece. */
 export function takeAuthCallbackError(): string | null {
