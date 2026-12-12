@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { authErrorMessage, takeAuthCallbackError } from "@/lib/authCallback";
 
 import { useSession } from "@/hooks/useSession";
 import { Button } from "@/components/ui/button";
@@ -36,14 +37,25 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && session) navigate({ to: "/", replace: true });
   }, [loading, session, navigate]);
 
+  // Login com o Google que falhou: o erro veio na URL de retorno.
+  useEffect(() => {
+    const callbackError = takeAuthCallbackError();
+    if (callbackError) {
+      console.error("[auth] retorno do login com erro:", callbackError);
+      setError(`Não foi possível entrar com o Google: ${authErrorMessage(callbackError)}`);
+    }
+  }, []);
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
+    setError(null);
     try {
       if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
@@ -60,8 +72,11 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível autenticar.");
+    } catch (err) {
+      const message =
+        err instanceof Error ? authErrorMessage(err.message) : "Não foi possível autenticar.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -73,8 +88,9 @@ function AuthPage() {
       options: { redirectTo: window.location.origin },
     });
     if (error) {
-      toast.error(error.message ?? "Não foi possível entrar com o Google.");
-      return;
+      const message = authErrorMessage(error.message ?? "Não foi possível entrar com o Google.");
+      setError(message);
+      toast.error(message);
     }
   }
 
@@ -129,6 +145,14 @@ function AuthPage() {
               placeholder="••••••••"
             />
           </div>
+          {error ? (
+            <p
+              role="alert"
+              className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
+              {error}
+            </p>
+          ) : null}
           <Button type="submit" className="w-full" disabled={busy}>
             {mode === "signin" ? "Entrar" : "Criar conta"}
           </Button>
