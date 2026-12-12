@@ -12,6 +12,8 @@ import { Analytics } from "@vercel/analytics/react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { CurrencyProvider } from "@/hooks/useCurrency";
+// Lê o erro do retorno do login antes que o redirect para /auth apague o hash da URL.
+import "@/lib/authCallback";
 
 import appCss from "../styles.css?url";
 
